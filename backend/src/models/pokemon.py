@@ -179,28 +179,24 @@ class Pokemon:
         norm = {'par': 'paralysis', 'psn': 'poison', 'brn': 'burn', 'slp': 'sleep', 'frz': 'freeze', 'tox': 'toxic'}
         st = norm.get(st, st)
         
-        try:
-            if st == StatusType.BURN.value: eff = BurnStatusEffect(**kwargs)
-            elif st == StatusType.PARALYSIS.value: eff = ParalysisStatusEffect(**kwargs)
-            elif st == StatusType.FREEZE.value: eff = FreezeStatusEffect(**kwargs)
-            elif st == StatusType.SLEEP.value: eff = SleepStatusEffect(**kwargs)
-            elif st == StatusType.POISON.value: eff = PoisonStatusEffect(**kwargs)
-            elif st == StatusType.TOXIC.value:
-                try:
-                    from ..systems.status_effects import ToxicStatusEffect
-                    eff = ToxicStatusEffect(**kwargs)
-                except ImportError: eff = StatusEffect(st, **kwargs)
-            else: eff = StatusEffect(st, **kwargs)
-            
-            can_apply = eff.can_apply(self)
-            msg = eff.apply(self)
-            if can_apply and msg:
-                self._update_legacy_status()
-                self._recalculate_stats()
-            return msg
-        except Exception as e:
-            print(f"Error applying status {st}: {e}")
-            return ""
+        if st == StatusType.BURN.value: eff = BurnStatusEffect(**kwargs)
+        elif st == StatusType.PARALYSIS.value: eff = ParalysisStatusEffect(**kwargs)
+        elif st == StatusType.FREEZE.value: eff = FreezeStatusEffect(**kwargs)
+        elif st == StatusType.SLEEP.value: eff = SleepStatusEffect(**kwargs)
+        elif st == StatusType.POISON.value: eff = PoisonStatusEffect(**kwargs)
+        elif st == StatusType.TOXIC.value:
+            try:
+                from ..systems.status_effects import ToxicStatusEffect
+                eff = ToxicStatusEffect(**kwargs)
+            except ImportError: eff = StatusEffect(st, **kwargs)
+        else: eff = StatusEffect(st, **kwargs)
+        
+        can_apply = eff.can_apply(self)
+        msg = eff.apply(self)
+        if can_apply and msg:
+            self._update_legacy_status()
+            self._recalculate_stats()
+        return msg
     
     def remove_status_effect(self, status_type: str) -> str:
         if status_type in self.status_effects:

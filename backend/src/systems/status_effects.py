@@ -55,10 +55,16 @@ class StatusEffect:
         # Check for specific failure reasons and return appropriate messages
         if hasattr(pokemon, 'status_effects') and self.status_type in pokemon.status_effects:
             # Pokemon already has this specific status
+            message_template = self.config.get('messages', {}).get(
+                'fail_already_has', "{pokemon} is already affected by {status}!"
+            )
             return message_template.format(pokemon=pokemon.get_display_name(), status=self.name.lower())
         
         if self.is_major and hasattr(pokemon, 'major_status') and pokemon.major_status:
             # Pokemon already has a major status condition
+            message_template = self.config.get('messages', {}).get(
+                'fail_major_status', "{pokemon} already has a major status condition!"
+            )
             return message_template.format(pokemon=pokemon.get_display_name())
         
         # Check for ability-based immunities
@@ -95,6 +101,9 @@ class StatusEffect:
             pokemon._add_status_change_event('status_applied', self.status_type, self.name)
             
         # Return application message
+        message_template = self.config.get('messages', {}).get(
+            'apply', "{pokemon} was affected by {status}!"
+        )
         return message_template.format(pokemon=pokemon.get_display_name(), status=self.name.lower())
     
     def process_turn_start(self, pokemon) -> List[str]:
@@ -148,11 +157,17 @@ class StatusEffect:
         if self.status_type == StatusType.PARALYSIS.value:
             prevention_chance = self.config.get('move_prevention_chance', 0)
             if random.random() < prevention_chance:
+                message = self.config.get('messages', {}).get(
+                    'prevent_move', "{pokemon} is paralyzed! It can't move!"
+                )
                 return True, message.format(pokemon=pokemon.get_display_name())
             return False, ""
         
         # Handle guaranteed move prevention (freeze, sleep)
         if self.status_type in [StatusType.FREEZE.value, StatusType.SLEEP.value]:
+            message = self.config.get('messages', {}).get(
+                'prevent_move', "{pokemon} is unable to move!"
+            )
             return True, message.format(pokemon=pokemon.get_display_name())
         
         return False, ""
@@ -179,6 +194,9 @@ class StatusEffect:
             pokemon._add_status_change_event('status_removed', self.status_type, self.name)
         
         # Return recovery message
+        message_template = self.config.get('messages', {}).get(
+            'recover', "{pokemon} recovered from {status}!"
+        )
         return message_template.format(pokemon=pokemon.get_display_name(), status=self.name)
 
 

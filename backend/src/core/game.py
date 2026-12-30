@@ -52,13 +52,13 @@ class BattleSide:
                 messages.append(f"{pokemon.name} was hurt by the spikes!")
                 
         # Toxic Spikes
-        if self.toxic_spikes > 0 and 'poison' not in pokemon.types and 'steel' not in pokemon.types and 'flying' not in pokemon.types and not pokemon.has_ability('levitate'):
+        if self.toxic_spikes > 0 and 'flying' not in pokemon.types and not pokemon.has_ability('levitate'):
             if 'poison' in pokemon.types:
                 self.toxic_spikes = 0
-                messages.append(f"The poison spikes disappeared from around your feet!")
-            else:
+                messages.append(f"The poison spikes disappeared from around {pokemon.name}'s feet!")
+            elif 'steel' not in pokemon.types:
                 status = 'poison' if self.toxic_spikes == 1 else 'toxic'
-                msg = pokemon.apply_status(status)
+                msg = pokemon.apply_status_effect(status)
                 if msg: messages.append(msg)
                 
         # Sticky Web
@@ -79,6 +79,8 @@ class Game:
         self.battle_over = False
         self.weather = 'none'
         self.weather_duration = 0
+        self.terrain = 'none'
+        self.terrain_duration = 0
         self.pending_player_self_switch = False
         self.player_has_mega = False
         self.opponent_has_mega = False
@@ -96,6 +98,11 @@ class Game:
             
         self.weather = new_weather
         self.weather_duration = duration
+        return True
+
+    def set_terrain(self, new_terrain: str, duration: int = 5):
+        self.terrain = new_terrain
+        self.terrain_duration = duration
         return True
 
     def check_primal_weather_end(self):
@@ -411,7 +418,13 @@ class Game:
             move.pp -= 1
             return True
 
-        field = {'weather': self.weather, 'is_reflect': defender_side.reflect > 0, 'is_light_screen': defender_side.light_screen > 0, 'is_aurora_veil': defender_side.aurora_veil > 0}
+        field = {
+            'weather': self.weather,
+            'terrain': self.terrain if self.terrain != 'none' else None,
+            'is_reflect': defender_side.reflect > 0,
+            'is_light_screen': defender_side.light_screen > 0,
+            'is_aurora_veil': defender_side.aurora_veil > 0,
+        }
         
         dmg, sub_dmg, eff_msg, stat_msg, weather_to_set = move.use_move(attacker, defender, self.weather, field=field)
         context.actual_damage, context.substitute_damage, context.status_message = dmg, sub_dmg, stat_msg

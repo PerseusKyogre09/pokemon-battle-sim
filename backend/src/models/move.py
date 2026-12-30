@@ -693,12 +693,21 @@ class Move:
             else:
                 return 0, 0, "", "But it failed!", None
 
+        # Check for weather-setting moves before status early return
+        weather_to_set = None
+        WEATHER_MOVES = {
+            'raindance': 'raindance', 'sunnyday': 'sunnyday',
+            'sandstorm': 'sandstorm', 'hail': 'hail', 'snowscape': 'hail'
+        }
+        if self.id in WEATHER_MOVES:
+            weather_to_set = WEATHER_MOVES[self.id]
+
         if self.is_status_move or self.power == 0:
             # Check for special moves first (like Belly Drum)
             special_move_result = self._handle_special_moves(attacking_pokemon, defending_pokemon)
             if special_move_result:
                 damage, usage_msg, status_msg = special_move_result
-                return damage, 0, usage_msg, status_msg, None
+                return damage, 0, usage_msg, status_msg, weather_to_set
             
             status_messages = []
             if defending_pokemon:
@@ -717,28 +726,15 @@ class Move:
             # Combine status, healing, and stat modification messages
             all_messages = status_messages + healing_messages + stat_modification_messages
             combined_message = " ".join(all_messages) if all_messages else None
-            return 0, 0, "", combined_message, None
+            return 0, 0, "", combined_message, weather_to_set
         
         # Handle multi-hit moves
         if self.is_multihit_move:
-            return self._use_multihit_move(attacking_pokemon, defending_pokemon)
+            return self._use_multihit_move(attacking_pokemon, defending_pokemon, weather=weather)
         
         # If we get here, it's a single-hit damaging move
         base_damage = self.power
         effectiveness_message = ""
-        
-        # Check for weather-setting moves
-        weather_to_set = None
-        WEATHER_MOVES = {
-            'raindance': 'raindance', 'sunnyday': 'sunnyday',
-            'sandstorm': 'sandstorm', 'hail': 'hail', 'snowscape': 'hail'
-        }
-        if self.id in WEATHER_MOVES:
-            weather_to_set = WEATHER_MOVES[self.id]
-
-        # If it's a status move, it shouldn't have any damage calculation
-        if self.is_status_move or self.power == 0:
-            return 0, 0, f"{attacking_pokemon.name} used {self.name}!", "", weather_to_set
         
         # Apply type effectiveness if both Pokemon are provided
         if attacking_pokemon and defending_pokemon:
@@ -932,7 +928,7 @@ class Move:
         
         return base_damage, 0, effectiveness_message, combined_message, weather_to_set
     
-    def _use_multihit_move(self, attacking_pokemon, defending_pokemon) -> Tuple[int, int, str, Optional[str]]:
+    def _use_multihit_move(self, attacking_pokemon, defending_pokemon, weather='none') -> Tuple[int, int, str, Optional[str], Optional[str]]:
         """Handle multi-hit moves like Pin Missile, Rock Blast, etc."""
         if not attacking_pokemon or not defending_pokemon:
             return 0, 0, f"{attacking_pokemon.name} used {self.name}!", None, None
